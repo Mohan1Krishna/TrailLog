@@ -6,10 +6,14 @@ import Fastify from "fastify";
 import cors from "@fastify/cors";
 import { Server } from "@tus/server";
 import { FileStore } from "@tus/file-store";
+import { copyPhotoToDrive, driveConfigured } from "./drive.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, "..");
-const DATA_DIR = process.env.TRAILLOG_DATA_DIR || join(ROOT, "data");
+const DATA_DIR =
+  process.env.TRAILLOG_DATA_DIR ||
+  process.env.RAILWAY_VOLUME_MOUNT_PATH ||
+  join(ROOT, "data");
 const TUS_DIR = join(DATA_DIR, "tus");
 const PHOTO_DIR = join(DATA_DIR, "photos");
 const PUBLIC_DIR = join(ROOT, "public");
@@ -29,7 +33,9 @@ db.exec(`
     caption TEXT,
     path TEXT NOT NULL,
     bytes INTEGER NOT NULL,
-    created_at TEXT NOT NULL
+    created_at TEXT NOT NULL,
+    drive_file_id TEXT,
+    drive_error TEXT
   );
   CREATE TABLE IF NOT EXISTS inflight (
     photo_id TEXT PRIMARY KEY,
@@ -53,6 +59,34 @@ const upsertInflight = db.prepare(`
   ON CONFLICT(photo_id) DO UPDATE SET upload_id = excluded.upload_id
 `);
 const deleteInflight = db.prepare("DELETE FROM inflight WHERE photo_id = ?");
+
+for (const column of ["drive_file_id TEXT", "drive_error TEXT"]) {
+  try {
+    db.exec(`ALTER TABLE photos ADD COLUMN ${column}`);
+  } catch {
+    // Column already exists on upgraded databases.
+  }
+}
+
+const setDriveResult = db.prepare(
+  "UPDATE photos SET drive_file_id = ?, drive_error = ? WHERE photo_id = ?"
+);
+const pendingDrive = db.prepare(
+  "SELECT photo_id, caption, path FROM photos WHERE drive_file_id IS NULL"
+);
+
+async function copyFinishedPhoto(photoId, caption, filePath) {
+  if (!driveConfigured()) {
+    setDriveResult.run(null, "drive_credentials_missing", photoId);
+    return;
+  }
+  try {
+    const result = await copyPhotoToDrive({ photoId, caption, filePath });
+    setDriveResult.run(result.fileId || null, null, photoId);
+  } catch (err) {
+    setDriveResult.run(null, String(err?.message || err), photoId);
+  }
+}
 
 function decodeMeta(value) {
   if (!value) return "";
@@ -191,6 +225,11 @@ const tusServer = new Server({
       new Date().toISOString()
     );
     deleteInflight.run(photoId);
+    void copyFinishedPhoto(
+      photoId,
+      decodeMeta(upload.metadata?.caption) || "",
+      dest
+    );
     return {};
   },
 });
@@ -239,6 +278,7 @@ app.get("/health", async () => ({
   ok: true,
   service: "traillog",
   photos: listPhotos.all().length,
+  driveConfigured: driveConfigured(),
 }));
 
 app.get("/api/photos", async () => ({ photos: listPhotos.all() }));
@@ -291,3 +331,9 @@ setInterval(() => {
 
 await app.listen({ port: PORT, host: HOST });
 app.log.info(`TrailLog server listening on http://${HOST}:${PORT}`);
+
+if (driveConfigured()) {
+  for (const row of pendingDrive.all()) {
+    void copyFinishedPhoto(row.photo_id, row.caption || "", row.path);
+  }
+}

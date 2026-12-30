@@ -15,7 +15,17 @@ npm install
 npm start
 ```
 
-The server listens on `0.0.0.0:3000`.
+The server listens on `0.0.0.0:$PORT` (default `3000`). Node 22 or newer is required because the server uses `node:sqlite`.
+
+On Railway, mount a volume at `/data` and set `TRAILLOG_DATA_DIR=/data`. After a photo is stored on this server, TrailLog copies the JPEG to Google Drive. The phone still uploads to this server first.
+
+Drive copy for a personal Gmail Drive needs these secrets on the host (do not paste values into chat):
+
+- `GOOGLE_DRIVE_CLIENT_ID`
+- `GOOGLE_DRIVE_CLIENT_SECRET`
+- `GOOGLE_DRIVE_REFRESH_TOKEN`
+
+Optional: `GOOGLE_DRIVE_FOLDER_ID`. If it is unset, the server creates or reuses a Drive folder named `TrailLog`.
 
 - Gallery: `GET /`
 - Health: `GET /health`
