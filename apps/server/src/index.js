@@ -51,6 +51,10 @@ db.exec(`
     upload_id TEXT NOT NULL,
     created_at TEXT NOT NULL
   );
+  CREATE TABLE IF NOT EXISTS settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+  );
 `);
 
 const getPhoto = db.prepare("SELECT * FROM photos WHERE photo_id = ?");
@@ -87,6 +91,29 @@ const listK6Photos = db.prepare(
   "SELECT photo_id, path FROM photos WHERE caption = 'k6'"
 );
 const deletePhoto = db.prepare("DELETE FROM photos WHERE photo_id = ?");
+const getSetting = db.prepare("SELECT value FROM settings WHERE key = ?");
+const setSetting = db.prepare(`
+  INSERT INTO settings (key, value) VALUES (?, ?)
+  ON CONFLICT(key) DO UPDATE SET value = excluded.value
+`);
+
+function envFlag(name, fallback) {
+  const raw = process.env[name];
+  if (raw == null || raw === "") return fallback;
+  return !["0", "false", "off", "no"].includes(String(raw).trim().toLowerCase());
+}
+
+function toxiproxyToggleEnabled() {
+  const stored = getSetting.get("toxiproxyToggle");
+  if (stored?.value != null) {
+    return stored.value === "1";
+  }
+  return envFlag("TRAILLOG_TOXIPROXY_TOGGLE", true);
+}
+
+function appConfig() {
+  return { toxiproxyToggle: toxiproxyToggleEnabled() };
+}
 
 let inflightUploads = 0;
 let busy429Count = 0;
@@ -320,7 +347,19 @@ app.get("/health", async () => ({
   maxInflightUploads: MAX_INFLIGHT_UPLOADS,
   busy429Count,
   requests: requestCount,
+  toxiproxyToggle: toxiproxyToggleEnabled(),
 }));
+
+app.get("/config", async () => appConfig());
+
+app.patch("/config", async (req, reply) => {
+  const body = req.body && typeof req.body === "object" ? req.body : {};
+  if (typeof body.toxiproxyToggle !== "boolean") {
+    return reply.code(400).send({ error: "toxiproxyToggle boolean is required" });
+  }
+  setSetting.run("toxiproxyToggle", body.toxiproxyToggle ? "1" : "0");
+  return appConfig();
+});
 
 app.get("/metrics", async () => ({
   requests: requestCount,

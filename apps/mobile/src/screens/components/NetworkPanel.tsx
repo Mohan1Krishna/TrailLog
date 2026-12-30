@@ -9,6 +9,7 @@ type Props = {
   sessionBytes: number;
   retryCount: number;
   useToxiproxy: boolean;
+  showToxiproxyToggle: boolean;
   onToggleToxiproxy: () => void;
 };
 
@@ -18,6 +19,7 @@ export function NetworkPanel({
   sessionBytes,
   retryCount,
   useToxiproxy,
+  showToxiproxyToggle,
   onToggleToxiproxy,
 }: Props) {
   return (
@@ -29,17 +31,21 @@ export function NetworkPanel({
       </Text>
       <Text style={styles.panelLine}>Bytes sent: {formatBytes(sessionBytes)}</Text>
       <Text style={styles.panelLine}>Retries: {retryCount}</Text>
-      <Text style={styles.panelLine}>
-        Route: {useToxiproxy ? TOXIPROXY_CONNECT : "Railway direct"}
-      </Text>
-      <Pressable
-        style={useToxiproxy ? styles.routeOnButton : styles.routeButton}
-        onPress={onToggleToxiproxy}
-      >
-        <Text style={useToxiproxy ? styles.primaryButtonText : styles.routeButtonText}>
-          {useToxiproxy ? "Using Toxiproxy" : "Use Toxiproxy"}
-        </Text>
-      </Pressable>
+      {showToxiproxyToggle ? (
+        <>
+          <Text style={styles.panelLine}>
+            Route: {useToxiproxy ? TOXIPROXY_CONNECT : "Railway direct"}
+          </Text>
+          <Pressable
+            style={useToxiproxy ? styles.routeOnButton : styles.routeButton}
+            onPress={onToggleToxiproxy}
+          >
+            <Text style={useToxiproxy ? styles.primaryButtonText : styles.routeButtonText}>
+              {useToxiproxy ? "Using Toxiproxy" : "Use Toxiproxy"}
+            </Text>
+          </Pressable>
+        </>
+      ) : null}
     </View>
   );
 }

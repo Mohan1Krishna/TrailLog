@@ -31,8 +31,19 @@ Optional: `GOOGLE_DRIVE_FOLDER_ID`. If it is unset, the server creates or reuses
 - Gallery: `GET /`
 - Health: `GET /health`
 - Metrics: `GET /metrics`
+- App config: `GET /config`
 - tus uploads: `POST/HEAD/PATCH /files`
 - Photo bytes: `GET /photos/:photoId`
+
+`GET /config` returns `{ "toxiproxyToggle": true }` or `false`. The app reads that at startup and every 5 seconds. When the flag is off, uploads go to Railway and the Toxiproxy toggle is hidden. When it is on, the toggle and speed prompt appear. Change the flag without rebuilding the APK or redeploying:
+
+```bash
+curl -X PATCH https://traillog-server-production.up.railway.app/config \
+  -H 'Content-Type: application/json' \
+  -d '{"toxiproxyToggle":false}'
+```
+
+The default is on until that value is stored. `TRAILLOG_TOXIPROXY_TOGGLE=false` sets the default only when no stored value exists.
 
 When more than 16 tus uploads are already in flight, the server returns HTTP 429 with `Retry-After: 2` and `{"error":"busy","message":"Server is busy. Try again later."}`. The app waits and retries. `/health` and the gallery stay up so the load test can still show that the process is alive. Photos whose caption is `k6` are removed from the gallery on startup and once a minute.
 
@@ -53,7 +64,7 @@ ssh -R 80:127.0.0.1:3000 serveo.net
 
 The app uploads to `https://traillog-server-production.up.railway.app` by default.
 
-On the Android emulator, **Use Toxiproxy** sends uploads to `10.0.2.2:18444`. That is the emulator route to Toxiproxy listening on the Mac at `127.0.0.1:18444`. TLS still uses the Railway host name, because Toxiproxy forwards raw TCP to `traillog-server-production.up.railway.app:443`.
+The app reads `GET /config` from Railway. When `toxiproxyToggle` is off, uploads stay on Railway and the Toxiproxy toggle is hidden. When the flag is on, **Use Toxiproxy** appears. On the Android emulator, that toggle sends uploads to `10.0.2.2:18444`. That is the emulator route to Toxiproxy listening on the Mac at `127.0.0.1:18444`. TLS still uses the Railway host name, because Toxiproxy forwards raw TCP to `traillog-server-production.up.railway.app:443`.
 
 When **Use Toxiproxy** is turned on, the app asks for a speed in KB/s and applies that bandwidth toxic through the Toxiproxy API at `http://10.0.2.2:8474`. That is the emulator route to the Toxiproxy API on the Mac at `127.0.0.1:8474`. The toxic is set on the proxy that listens on port `18444`.
 

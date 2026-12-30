@@ -4,6 +4,7 @@ import { Alert, FlatList, SafeAreaView, Text, View } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { apiUrlForRoute } from "../network/route";
 import { pingServer } from "../network/health";
+import { fetchRemoteConfig } from "../network/remoteConfig";
 import { subscribeOnline } from "../network/connectivity";
 import { setToxiproxyEnabled, setToxiproxySpeed } from "../toxiproxy";
 import { enqueuePhoto } from "../queue/enqueue";
@@ -22,9 +23,10 @@ export function HomeScreen() {
   const [sizes, setSizes] = useState<{ original: number; compressed: number } | null>(null);
   const [queue, setQueue] = useState<QueueItem[]>([]);
   const [useToxiproxy, setUseToxiproxy] = useState(false);
+  const [toxiproxyToggle, setToxiproxyToggle] = useState(false);
   const [speedPrompt, setSpeedPrompt] = useState(false);
   const [speedInput, setSpeedInput] = useState("12");
-  const apiUrl = apiUrlForRoute(useToxiproxy);
+  const apiUrl = apiUrlForRoute(toxiproxyToggle && useToxiproxy);
   const [online, setOnline] = useState(true);
   const [serverOk, setServerOk] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -45,6 +47,17 @@ export function HomeScreen() {
     const ok = await pingServer(url);
     setServerOk(ok);
     return ok;
+  }, []);
+
+  const refreshRemoteConfig = useCallback(async () => {
+    const config = await fetchRemoteConfig();
+    setToxiproxyToggle(config.toxiproxyToggle);
+    if (!config.toxiproxyToggle) {
+      setSpeedPrompt(false);
+      setUseToxiproxy(false);
+      setToxiproxyEnabled(false);
+    }
+    return config.toxiproxyToggle;
   }, []);
 
   const drainQueue = useCallback(async () => {
@@ -87,20 +100,22 @@ export function HomeScreen() {
   useEffect(() => {
     (async () => {
       await refreshQueue();
+      await refreshRemoteConfig();
       await checkServer(apiUrl);
     })();
-  }, [apiUrl, checkServer, refreshQueue]);
+  }, [apiUrl, checkServer, refreshQueue, refreshRemoteConfig]);
 
   useEffect(() => subscribeOnline(setOnline), []);
 
   useEffect(() => {
     const id = setInterval(() => {
+      void refreshRemoteConfig();
       void checkServer(apiUrl);
       void drainQueue();
     }, 5000);
     void drainQueue();
     return () => clearInterval(id);
-  }, [apiUrl, drainQueue, checkServer]);
+  }, [apiUrl, drainQueue, checkServer, refreshRemoteConfig]);
 
   const onPicked = async (uri: string) => {
     setBusy(true);
@@ -172,7 +187,9 @@ export function HomeScreen() {
               sessionBytes={sessionBytes}
               retryCount={retryCount}
               useToxiproxy={useToxiproxy}
+              showToxiproxyToggle={toxiproxyToggle}
               onToggleToxiproxy={() => {
+                if (!toxiproxyToggle) return;
                 if (useToxiproxy) {
                   setToxiproxyEnabled(false);
                   setUseToxiproxy(false);
@@ -199,7 +216,7 @@ export function HomeScreen() {
         contentContainerStyle={styles.content}
       />
       <SpeedPrompt
-        visible={speedPrompt}
+        visible={toxiproxyToggle && speedPrompt}
         speedInput={speedInput}
         onSpeedInputChange={setSpeedInput}
         onCancel={() => setSpeedPrompt(false)}

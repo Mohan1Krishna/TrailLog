@@ -45,7 +45,7 @@ flowchart LR
 
 The phone writes the original and compressed JPEGs into app storage and a SQLite row keyed by `photoId`. The uploader sends tus `POST /files` and `PATCH` chunks to the Railway server. The server accepts the file, stores it once, shows it in the gallery, and then copies the JPEG to Google Drive. Drive is a copy after the candidate server has the file. Load tests hit the candidate server.
 
-On the Android emulator, **Use Toxiproxy** asks for a speed in KB/s, applies that bandwidth toxic, and sends uploads to `10.0.2.2:18444`. That is the emulator route to Toxiproxy on the Mac at `127.0.0.1:18444`. TLS still uses `traillog-server-production.up.railway.app`. The speed prompt calls the Toxiproxy API at `http://10.0.2.2:8474`, the emulator route to `127.0.0.1:8474`.
+The app reads `GET /config` from Railway at startup. If `toxiproxyToggle` is off, uploads stay on Railway and the toggle is hidden. If it is on, **Use Toxiproxy** asks for a speed in KB/s, applies that bandwidth toxic, and sends uploads to `10.0.2.2:18444`. The flag is stored on the server, so it can change without a new APK. That is the emulator route to Toxiproxy on the Mac at `127.0.0.1:18444`. TLS still uses `traillog-server-production.up.railway.app`. The speed prompt calls the Toxiproxy API at `http://10.0.2.2:8474`, the emulator route to `127.0.0.1:8474`.
 
 ## Technology choices
 
@@ -142,7 +142,7 @@ The demo recording is still to be made, up to 5 minutes:
 
 1. Take five photos with internet off. They wait in the queue.
 2. Start `k6 run load/k6/flood.js`.
-3. Turn internet back on at low bandwidth while k6 continues. On the emulator, use **Use Toxiproxy** and enter a low KB/s value.
+3. Turn internet back on at low bandwidth while k6 continues. Confirm `GET /config` has `toxiproxyToggle` on, then on the emulator use **Use Toxiproxy** and enter a low KB/s value.
 4. Cut the connection halfway through an upload, then restore it.
 5. Show the app recovering, each photo once in the gallery, and no duplicates.
 6. Show the k6 figures: request rate, p95 latency, error rate, and 429 busy count. `GET /metrics` shows the live 429 count.
