@@ -1,4 +1,6 @@
-const apiUrl = process.env.EXPO_PUBLIC_API_URL || "";
+const apiUrl =
+  process.env.EXPO_PUBLIC_API_URL ||
+  "https://traillog-server-production.up.railway.app";
 
 export default {
   expo: {

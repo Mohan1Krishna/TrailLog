@@ -25,10 +25,6 @@ async function db() {
           created_at TEXT NOT NULL,
           updated_at TEXT NOT NULL
         );
-        CREATE TABLE IF NOT EXISTS settings (
-          key TEXT PRIMARY KEY NOT NULL,
-          value TEXT NOT NULL
-        );
       `);
       return database;
     })();
@@ -120,22 +116,5 @@ export async function updateQueueItem(
       next.updatedAt,
       photoId,
     ]
-  );
-}
-
-export async function getSetting(key: string): Promise<string | null> {
-  const database = await db();
-  const row = await database.getFirstAsync<{ value: string }>(
-    "SELECT value FROM settings WHERE key = ?",
-    [key]
-  );
-  return row?.value ?? null;
-}
-
-export async function setSetting(key: string, value: string): Promise<void> {
-  const database = await db();
-  await database.runAsync(
-    "INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-    [key, value]
   );
 }

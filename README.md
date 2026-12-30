@@ -47,26 +47,28 @@ ssh -R 80:127.0.0.1:3000 serveo.net
 
 ## App
 
+The app uploads to `https://traillog-server-production.up.railway.app`. That URL is baked into the release build.
+
 ```bash
 cd apps/mobile
 npm install
-EXPO_PUBLIC_API_URL=https://YOUR-TUNNEL.trycloudflare.com npx expo start
+npx expo start
 ```
 
 For a release APK:
 
 ```bash
 cd apps/mobile
-EXPO_PUBLIC_API_URL=https://YOUR-TUNNEL.trycloudflare.com npx expo prebuild --platform android
+npx expo prebuild --platform android
 cd android
 ./gradlew assembleRelease
 ```
 
-The APK is `apps/mobile/android/app/build/outputs/apk/release/app-release.apk`. If the tunnel URL changes, paste the new URL into the in-app server field.
+The APK is `apps/mobile/android/app/build/outputs/apk/release/app-release.apk`.
 
 ## Phone check
 
 1. Install the APK (allow unknown sources).
-2. Confirm the server URL, take or pick a photo, add a caption.
+2. Take or pick a photo and add a caption.
 3. Watch original vs compressed size, then queue status go queued → uploading → done.
-4. Open the tunnel URL in a browser and confirm the photo is in the gallery.
+4. Open `https://traillog-server-production.up.railway.app` and confirm the photo is in the gallery.

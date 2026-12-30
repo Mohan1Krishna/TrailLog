@@ -17,13 +17,7 @@ import * as Crypto from "expo-crypto";
 import NetInfo from "@react-native-community/netinfo";
 import { DEFAULT_API_URL } from "./src/config";
 import { formatBytes, persistAndCompress } from "./src/compress";
-import {
-  getSetting,
-  insertQueueItem,
-  listQueue,
-  setSetting,
-  updateQueueItem,
-} from "./src/db";
+import { insertQueueItem, listQueue, updateQueueItem } from "./src/db";
 import type { QueueItem } from "./src/types";
 import { uploadWithRetry } from "./src/uploader";
 
@@ -32,8 +26,7 @@ export default function App() {
   const [preview, setPreview] = useState<string | null>(null);
   const [sizes, setSizes] = useState<{ original: number; compressed: number } | null>(null);
   const [queue, setQueue] = useState<QueueItem[]>([]);
-  const [apiUrl, setApiUrl] = useState(DEFAULT_API_URL);
-  const [draftUrl, setDraftUrl] = useState(DEFAULT_API_URL);
+  const apiUrl = DEFAULT_API_URL;
   const [online, setOnline] = useState(true);
   const [serverOk, setServerOk] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -108,14 +101,10 @@ export default function App() {
 
   useEffect(() => {
     (async () => {
-      const stored = await getSetting("apiUrl");
-      const nextUrl = (stored || DEFAULT_API_URL).replace(/\/$/, "");
-      setApiUrl(nextUrl);
-      setDraftUrl(nextUrl);
       await refreshQueue();
-      await pingServer(nextUrl);
+      await pingServer(apiUrl);
     })();
-  }, [pingServer, refreshQueue]);
+  }, [apiUrl, pingServer, refreshQueue]);
 
   useEffect(() => {
     const sub = NetInfo.addEventListener((state) => {
@@ -194,14 +183,6 @@ export default function App() {
     }
   };
 
-  const saveUrl = async () => {
-    const next = draftUrl.trim().replace(/\/$/, "");
-    await setSetting("apiUrl", next);
-    setApiUrl(next);
-    await pingServer(next);
-    void drainQueue();
-  };
-
   const retryFailed = async (item: QueueItem) => {
     await updateQueueItem(item.photoId, { status: "queued", lastError: null });
     await refreshQueue();
@@ -210,7 +191,6 @@ export default function App() {
 
   const connectionLabel = useMemo(() => {
     if (!online) return "Offline";
-    if (!apiUrl) return "Set server URL";
     return serverOk ? "Online" : "Server unreachable";
   }, [apiUrl, online, serverOk]);
 
@@ -233,18 +213,6 @@ export default function App() {
               </Text>
               <Text style={styles.panelLine}>Bytes sent: {formatBytes(sessionBytes)}</Text>
               <Text style={styles.panelLine}>Retries: {retryCount}</Text>
-              <TextInput
-                value={draftUrl}
-                onChangeText={setDraftUrl}
-                autoCapitalize="none"
-                autoCorrect={false}
-                placeholder="https://your-tunnel.trycloudflare.com"
-                placeholderTextColor="#8a8178"
-                style={styles.input}
-              />
-              <Pressable style={styles.secondaryButton} onPress={() => void saveUrl()}>
-                <Text style={styles.secondaryButtonText}>Save server URL</Text>
-              </Pressable>
             </View>
 
             <View style={styles.panel}>
@@ -342,15 +310,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   primaryButtonText: { color: "white", fontWeight: "700" },
-  secondaryButton: {
-    marginTop: 10,
-    borderWidth: 1,
-    borderColor: "#1F4D3A",
-    paddingVertical: 10,
-    borderRadius: 10,
-    alignItems: "center",
-  },
-  secondaryButtonText: { color: "#1F4D3A", fontWeight: "700" },
   preview: { width: "100%", height: 180, borderRadius: 10, marginTop: 12 },
   sizes: { marginTop: 8, color: "#3d3832" },
   queueTitle: { fontSize: 20, fontWeight: "700", marginBottom: 8, color: "#16382b" },
