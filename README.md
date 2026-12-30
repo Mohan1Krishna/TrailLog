@@ -85,6 +85,7 @@ The APK is `apps/mobile/android/app/build/outputs/apk/release/app-release.apk`.
 3. Watch original vs compressed size, then queue status go queued → uploading → done.
 4. Open `https://traillog-server-production.up.railway.app` and confirm the photo is in the gallery.
 5. Watch the network panel for connection status, upload speed, bytes sent, and retry count.
+6. If the server is busy, the queue shows `Server is busy. Try again later.` and retries after `Retry-After`.
 
 ## Network simulation
 
@@ -104,4 +105,6 @@ k6 floods the Railway server with health checks, gallery reads, and small tus up
 k6 run load/k6/flood.js
 ```
 
-The summary is written to `docs/results/k6-summary.json`. A 429 from the busy server is counted in `429 busy count` and is treated as an expected response.
+The latest busy-server summary is written to `docs/results/k6-summary-busy.json`. The earlier run, before the 429 limit, is in `docs/results/k6-summary.json`. A 429 from the busy server is counted in `429 busy count` and is treated as an expected response.
+
+The process document is `docs/process.md`.

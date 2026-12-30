@@ -101,6 +101,11 @@ async function uploadPhoto(bytes, photoId, cutAfterBytes) {
         "X-Photo-Id": photoId,
       });
       if (createRes.status === 201 || createRes.status === 409) break;
+      if (createRes.status === 429) {
+        retries += 1;
+        const retryAfter = Number(createRes.headers["retry-after"] || 2);
+        await sleep(Math.max(1, retryAfter) * 1000);
+      }
     } catch {
       retries += 1;
       await sleep(600);
@@ -155,6 +160,11 @@ async function uploadPhoto(bytes, photoId, cutAfterBytes) {
         },
         slice
       );
+      if (res.status === 429) {
+        const retryAfter = Number(res.headers["retry-after"] || 2);
+        await sleep(Math.max(1, retryAfter) * 1000);
+        throw new Error("busy");
+      }
       if (res.status !== 204) throw new Error(`patch ${res.status}`);
       offset = Number(res.headers["upload-offset"] || offset + slice.length);
     } catch (error) {

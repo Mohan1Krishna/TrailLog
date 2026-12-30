@@ -99,7 +99,7 @@ export default function () {
 
 export function handleSummary(data) {
   return {
-    "docs/results/k6-summary.json": JSON.stringify(data, null, 2),
+    "docs/results/k6-summary-busy.json": JSON.stringify(data, null, 2),
     stdout: textSummary(data),
   };
 }
