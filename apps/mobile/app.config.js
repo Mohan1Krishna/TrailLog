@@ -19,6 +19,7 @@ export default {
     },
     android: {
       package: "com.traillog.app",
+      usesCleartextTraffic: true,
       adaptiveIcon: {
         backgroundColor: "#1F4D3A",
         foregroundImage: "./assets/android-icon-foreground.png",
@@ -34,6 +35,7 @@ export default {
       ],
     },
     plugins: [
+      "./plugins/withToxiproxyRoute",
       "expo-sqlite",
       [
         "expo-camera",

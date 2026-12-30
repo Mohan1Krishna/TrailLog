@@ -47,7 +47,16 @@ ssh -R 80:127.0.0.1:3000 serveo.net
 
 ## App
 
-The app uploads to `https://traillog-server-production.up.railway.app`. That URL is baked into the release build.
+The app uploads to `https://traillog-server-production.up.railway.app` by default.
+
+On the Android emulator, **Use Toxiproxy** sends uploads to `10.0.2.2:18444`. That is the emulator route to Toxiproxy listening on the Mac at `127.0.0.1:18444`. TLS still uses the Railway host name, because Toxiproxy forwards raw TCP to `traillog-server-production.up.railway.app:443`.
+
+When **Use Toxiproxy** is turned on, the app asks for a speed in KB/s and applies that bandwidth toxic through the Toxiproxy API at `http://10.0.2.2:8474`. That is the emulator route to the Toxiproxy API on the Mac at `127.0.0.1:8474`. The toxic is set on the proxy that listens on port `18444`.
+
+```bash
+toxiproxy-server
+toxiproxy-cli create --listen 127.0.0.1:18444 --upstream traillog-server-production.up.railway.app:443 railway
+```
 
 ```bash
 cd apps/mobile

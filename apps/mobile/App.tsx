@@ -5,6 +5,7 @@ import {
   Alert,
   FlatList,
   Image,
+  Modal,
   Pressable,
   SafeAreaView,
   StyleSheet,
@@ -16,6 +17,13 @@ import * as ImagePicker from "expo-image-picker";
 import * as Crypto from "expo-crypto";
 import NetInfo from "@react-native-community/netinfo";
 import { DEFAULT_API_URL } from "./src/config";
+import {
+  RAILWAY_API_URL,
+  TOXIPROXY_API_URL,
+  TOXIPROXY_CONNECT,
+  setToxiproxyEnabled,
+  setToxiproxySpeed,
+} from "./src/toxiproxy";
 import { formatBytes, persistAndCompress } from "./src/compress";
 import { insertQueueItem, listQueue, updateQueueItem } from "./src/db";
 import type { QueueItem } from "./src/types";
@@ -26,7 +34,10 @@ export default function App() {
   const [preview, setPreview] = useState<string | null>(null);
   const [sizes, setSizes] = useState<{ original: number; compressed: number } | null>(null);
   const [queue, setQueue] = useState<QueueItem[]>([]);
-  const apiUrl = DEFAULT_API_URL;
+  const [useToxiproxy, setUseToxiproxy] = useState(false);
+  const [speedPrompt, setSpeedPrompt] = useState(false);
+  const [speedInput, setSpeedInput] = useState("12");
+  const apiUrl = useToxiproxy ? TOXIPROXY_API_URL : DEFAULT_API_URL || RAILWAY_API_URL;
   const [online, setOnline] = useState(true);
   const [serverOk, setServerOk] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -213,6 +224,25 @@ export default function App() {
               </Text>
               <Text style={styles.panelLine}>Bytes sent: {formatBytes(sessionBytes)}</Text>
               <Text style={styles.panelLine}>Retries: {retryCount}</Text>
+              <Text style={styles.panelLine}>
+                Route: {useToxiproxy ? TOXIPROXY_CONNECT : "Railway direct"}
+              </Text>
+              <Pressable
+                style={useToxiproxy ? styles.routeOnButton : styles.routeButton}
+                onPress={() => {
+                  if (useToxiproxy) {
+                    setToxiproxyEnabled(false);
+                    setUseToxiproxy(false);
+                    void setToxiproxySpeed(0).catch(() => undefined);
+                    return;
+                  }
+                  setSpeedPrompt(true);
+                }}
+              >
+                <Text style={useToxiproxy ? styles.primaryButtonText : styles.routeButtonText}>
+                  {useToxiproxy ? "Using Toxiproxy" : "Use Toxiproxy"}
+                </Text>
+              </Pressable>
             </View>
 
             <View style={styles.panel}>
@@ -274,6 +304,55 @@ export default function App() {
         ListEmptyComponent={<Text style={styles.empty}>No photos queued yet.</Text>}
         contentContainerStyle={styles.content}
       />
+      <Modal visible={speedPrompt} transparent animationType="fade">
+        <View style={styles.promptBackdrop}>
+          <View style={styles.promptCard}>
+            <Text style={styles.panelTitle}>Network speed</Text>
+            <Text style={styles.panelLine}>Enter the Toxiproxy speed in KB/s.</Text>
+            <TextInput
+              value={speedInput}
+              onChangeText={setSpeedInput}
+              keyboardType="number-pad"
+              placeholder="KB/s"
+              placeholderTextColor="#8a8178"
+              style={styles.input}
+            />
+            <View style={styles.row}>
+              <Pressable
+                style={styles.promptCancel}
+                onPress={() => setSpeedPrompt(false)}
+              >
+                <Text style={styles.routeButtonText}>Cancel</Text>
+              </Pressable>
+              <Pressable
+                style={styles.promptApply}
+                onPress={() => {
+                  const rate = Number(speedInput);
+                  if (!Number.isFinite(rate) || rate <= 0) {
+                    Alert.alert("Enter a speed greater than 0 KB/s");
+                    return;
+                  }
+                  void (async () => {
+                    try {
+                      await setToxiproxySpeed(rate);
+                      setToxiproxyEnabled(true);
+                      setUseToxiproxy(true);
+                      setSpeedPrompt(false);
+                    } catch (error) {
+                      Alert.alert(
+                        "Could not set Toxiproxy speed",
+                        error instanceof Error ? error.message : String(error)
+                      );
+                    }
+                  })();
+                }}
+              >
+                <Text style={styles.primaryButtonText}>Apply</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -310,6 +389,48 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   primaryButtonText: { color: "white", fontWeight: "700" },
+  routeButton: {
+    borderWidth: 1,
+    borderColor: "#1F4D3A",
+    paddingVertical: 10,
+    borderRadius: 10,
+    alignItems: "center",
+    marginTop: 10,
+  },
+  routeButtonText: { color: "#1F4D3A", fontWeight: "700" },
+  routeOnButton: {
+    backgroundColor: "#1F4D3A",
+    paddingVertical: 10,
+    borderRadius: 10,
+    alignItems: "center",
+    marginTop: 10,
+  },
+  promptBackdrop: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.45)",
+    justifyContent: "center",
+    padding: 24,
+  },
+  promptCard: {
+    backgroundColor: "white",
+    borderRadius: 14,
+    padding: 16,
+  },
+  promptCancel: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: "#1F4D3A",
+    paddingVertical: 10,
+    borderRadius: 10,
+    alignItems: "center",
+  },
+  promptApply: {
+    flex: 1,
+    backgroundColor: "#1F4D3A",
+    paddingVertical: 10,
+    borderRadius: 10,
+    alignItems: "center",
+  },
   preview: { width: "100%", height: 180, borderRadius: 10, marginTop: 12 },
   sizes: { marginTop: 8, color: "#3d3832" },
   queueTitle: { fontSize: 20, fontWeight: "700", marginBottom: 8, color: "#16382b" },
