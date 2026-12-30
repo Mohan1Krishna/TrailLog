@@ -90,6 +90,8 @@ cd android
 
 The APK is `apps/mobile/android/app/build/outputs/apk/release/app-release.apk`.
 
+Published APK: https://github.com/Mohan1Krishna/TrailLog/releases/download/phone-checkpoint-config/traillog.apk
+
 ## Phone check
 
 1. Install the APK (allow unknown sources).
