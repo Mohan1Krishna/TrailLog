@@ -59,6 +59,15 @@ export async function listQueue(): Promise<QueueItem[]> {
   return rows.map(mapRow);
 }
 
+export async function getQueueItem(photoId: string): Promise<QueueItem | null> {
+  const database = await db();
+  const row = await database.getFirstAsync<Record<string, unknown>>(
+    "SELECT * FROM queue WHERE photo_id = ?",
+    [photoId]
+  );
+  return row ? mapRow(row) : null;
+}
+
 export async function insertQueueItem(item: QueueItem): Promise<void> {
   const database = await db();
   await database.runAsync(

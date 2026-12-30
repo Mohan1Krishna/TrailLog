@@ -20,7 +20,9 @@ export function QueueCard({ item, onRetry }: Props) {
         <Text style={styles.cardTitle}>{item.caption || "(no caption)"}</Text>
         <Text style={styles.cardMeta}>
           {item.status}
-          {item.status === "uploading" ? ` ${pct}%` : ""}
+          {item.status === "uploading" || (item.status === "queued" && item.bytesSent > 0)
+            ? ` ${pct}%`
+            : ""}
         </Text>
         <Text style={styles.cardMeta}>
           {formatBytes(item.originalBytes)} → {formatBytes(item.compressedBytes)}

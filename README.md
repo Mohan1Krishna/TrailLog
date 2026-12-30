@@ -90,7 +90,9 @@ cd android
 
 The APK is `apps/mobile/android/app/build/outputs/apk/release/app-release.apk`.
 
-Published APK: https://github.com/Mohan1Krishna/TrailLog/releases/download/phone-checkpoint-config/traillog.apk
+Published APK: https://github.com/Mohan1Krishna/TrailLog/releases/download/phone-checkpoint-resume/traillog.apk
+
+If a PATCH is closed mid-chunk, the app HEADs the stored tus URL, sets progress to the server `Upload-Offset`, and resumes with backoff. A 60 second stall with no progress also aborts the PATCH and resumes the same way.
 
 ## Phone check
 
