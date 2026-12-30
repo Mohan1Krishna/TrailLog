@@ -1,0 +1,8 @@
+{
+  "name": "traillog",
+  "private": true,
+  "scripts": {
+    "server": "npm --prefix apps/server start",
+    "mobile": "npm --prefix apps/mobile start"
+  }
+}
