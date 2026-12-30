@@ -100,21 +100,32 @@ export function handleSummary(data) {
   };
 }
 
+function metricValue(data, name, field, fallback) {
+  const metric = data.metrics[name];
+  if (!metric || !metric.values || metric.values[field] === undefined) return fallback;
+  return metric.values[field];
+}
+
 function textSummary(data) {
-  const m = data.metrics;
-  const line = (name) => {
-    const metric = m[name];
-    if (!metric) return `${name}: missing`;
-    return `${name}: ${JSON.stringify(metric.values)}`;
-  };
+  const total = metricValue(data, "http_reqs", "count", 0);
+  const errorRate = metricValue(data, "http_req_failed", "rate", 0);
+  const failed = Math.round(total * errorRate);
+  const successful = Math.max(0, total - failed);
+  const requestRate = metricValue(data, "http_reqs", "rate", 0);
+  const p95 = metricValue(data, "http_req_duration", "p(95)", 0);
+  const uploads = metricValue(data, "traillog_uploads_ok", "count", 0);
+  const busy = metricValue(data, "traillog_busy_429", "count", 0);
+
   return [
     "TrailLog k6 summary",
-    line("http_reqs"),
-    line("http_req_duration"),
-    line("http_req_failed"),
-    line("traillog_uploads_ok"),
-    line("traillog_uploads_fail"),
-    line("traillog_busy_429"),
+    `total requests: ${total}`,
+    `successful requests: ${successful}`,
+    `failed requests: ${failed}`,
+    `error rate: ${(errorRate * 100).toFixed(2)}%`,
+    `request rate: ${requestRate.toFixed(2)} requests/s`,
+    `p95 latency: ${p95.toFixed(2)} ms`,
+    `uploads completed: ${uploads}`,
+    `429 busy count: ${busy}`,
     "",
   ].join("\n");
 }
