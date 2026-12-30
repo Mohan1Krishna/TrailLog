@@ -1,0 +1,56 @@
+{
+  "duringK6": true,
+  "bytes": 166113,
+  "sha256": "7f87062e5a9694166b46123ebaaa259bb5a4b617ea02a8e9fee9cb1ce29ca30f",
+  "uploads": [
+    {
+      "photoId": "1f574ecb-b782-4cf2-aa7f-2ac787051baf",
+      "uploadMs": 3499,
+      "retries": 0
+    },
+    {
+      "photoId": "ddae5370-121d-441e-817d-de15fc57d098",
+      "uploadMs": 3368,
+      "retries": 0
+    },
+    {
+      "photoId": "f0ac7b4c-db78-4fb0-b50c-310b5713b196",
+      "uploadMs": 3407,
+      "retries": 0
+    },
+    {
+      "photoId": "bf233346-0f40-430d-ac35-f0c67c5c99b8",
+      "uploadMs": 4211,
+      "retries": 0
+    },
+    {
+      "photoId": "3b090d66-9367-4bfb-b976-4636f993ebd5",
+      "uploadMs": 6164,
+      "retries": 0
+    }
+  ],
+  "arrivedOnce": true,
+  "counts": [
+    {
+      "photoId": "1f574ecb-b782-4cf2-aa7f-2ac787051baf",
+      "count": 1
+    },
+    {
+      "photoId": "ddae5370-121d-441e-817d-de15fc57d098",
+      "count": 1
+    },
+    {
+      "photoId": "f0ac7b4c-db78-4fb0-b50c-310b5713b196",
+      "count": 1
+    },
+    {
+      "photoId": "bf233346-0f40-430d-ac35-f0c67c5c99b8",
+      "count": 1
+    },
+    {
+      "photoId": "3b090d66-9367-4bfb-b976-4636f993ebd5",
+      "count": 1
+    }
+  ],
+  "galleryCount": 611
+}

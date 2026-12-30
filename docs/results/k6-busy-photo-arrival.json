@@ -1,0 +1,67 @@
+[
+  {
+    "profile": "k6-busy-1",
+    "photoId": "1fb2b9db-539f-4a34-99ab-1373eab9ef17",
+    "sha256": "7f87062e5a9694166b46123ebaaa259bb5a4b617ea02a8e9fee9cb1ce29ca30f",
+    "originalBytes": 166113,
+    "uploadedBytes": 166113,
+    "uploadMs": 5840,
+    "retries": 0,
+    "arrivedOnce": true,
+    "duplicateCreateStatus": 409,
+    "cut": false,
+    "measuredAt": "2026-12-30T13:43:46.042Z"
+  },
+  {
+    "profile": "k6-busy-2",
+    "photoId": "b00e539d-756b-4dc5-ae63-e2f738baea9c",
+    "sha256": "7f87062e5a9694166b46123ebaaa259bb5a4b617ea02a8e9fee9cb1ce29ca30f",
+    "originalBytes": 166113,
+    "uploadedBytes": 166113,
+    "uploadMs": 32150,
+    "retries": 6,
+    "arrivedOnce": true,
+    "duplicateCreateStatus": 409,
+    "cut": false,
+    "measuredAt": "2026-12-30T13:44:19.308Z"
+  },
+  {
+    "profile": "k6-busy-3",
+    "photoId": "06261f3b-a4d0-4858-bcc1-f67cf5ffda25",
+    "sha256": "7f87062e5a9694166b46123ebaaa259bb5a4b617ea02a8e9fee9cb1ce29ca30f",
+    "originalBytes": 166113,
+    "uploadedBytes": 166113,
+    "uploadMs": 3594,
+    "retries": 0,
+    "arrivedOnce": true,
+    "duplicateCreateStatus": 409,
+    "cut": false,
+    "measuredAt": "2026-12-30T13:44:23.825Z"
+  },
+  {
+    "profile": "k6-busy-4",
+    "photoId": "91fa940e-dbd3-4e1c-9e6a-aa2bbb76a085",
+    "sha256": "7f87062e5a9694166b46123ebaaa259bb5a4b617ea02a8e9fee9cb1ce29ca30f",
+    "originalBytes": 166113,
+    "uploadedBytes": 166113,
+    "uploadMs": 12831,
+    "retries": 0,
+    "arrivedOnce": true,
+    "duplicateCreateStatus": 409,
+    "cut": false,
+    "measuredAt": "2026-12-30T13:44:37.558Z"
+  },
+  {
+    "profile": "k6-busy-5",
+    "photoId": "d6c951af-ffbb-4de8-a4c6-55dc9080af23",
+    "sha256": "7f87062e5a9694166b46123ebaaa259bb5a4b617ea02a8e9fee9cb1ce29ca30f",
+    "originalBytes": 166113,
+    "uploadedBytes": 166113,
+    "uploadMs": 3301,
+    "retries": 0,
+    "arrivedOnce": true,
+    "duplicateCreateStatus": 409,
+    "cut": false,
+    "measuredAt": "2026-12-30T13:44:41.875Z"
+  }
+]

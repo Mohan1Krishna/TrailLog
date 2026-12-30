@@ -1,0 +1,13 @@
+{
+  "profile": "low-bandwidth",
+  "photoId": "7fb9a18b-9774-4835-a2fc-d81dbfb5ed38",
+  "sha256": "7f87062e5a9694166b46123ebaaa259bb5a4b617ea02a8e9fee9cb1ce29ca30f",
+  "originalBytes": 166113,
+  "uploadedBytes": 166113,
+  "uploadMs": 18716,
+  "retries": 0,
+  "arrivedOnce": true,
+  "duplicateCreateStatus": 409,
+  "cut": false,
+  "measuredAt": "2026-12-30T11:02:58.113Z"
+}

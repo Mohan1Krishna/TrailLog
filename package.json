@@ -1,0 +1,12 @@
+{
+  "name": "traillog",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "server": "npm --prefix apps/server start",
+    "start": "npm --prefix apps/server start",
+    "mobile": "npm --prefix apps/mobile start"
+  }
+}
