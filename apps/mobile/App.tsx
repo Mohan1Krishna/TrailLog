@@ -17,7 +17,6 @@ import * as Crypto from "expo-crypto";
 import NetInfo from "@react-native-community/netinfo";
 import { DEFAULT_API_URL } from "./src/config";
 import { formatBytes, persistAndCompress } from "./src/compress";
-import { demo, requestCut } from "./src/demo";
 import { insertQueueItem, listQueue, updateQueueItem } from "./src/db";
 import type { QueueItem } from "./src/types";
 import { uploadWithRetry } from "./src/uploader";
@@ -34,8 +33,6 @@ export default function App() {
   const [speedBps, setSpeedBps] = useState(0);
   const [sessionBytes, setSessionBytes] = useState(0);
   const [retryCount, setRetryCount] = useState(0);
-  const [forceOffline, setForceOffline] = useState(false);
-  const [lowBandwidth, setLowBandwidth] = useState(false);
   const workerLock = useRef(false);
   const stopRef = useRef(false);
   const lastProgress = useRef<{ t: number; bytes: number }>({ t: Date.now(), bytes: 0 });
@@ -73,7 +70,7 @@ export default function App() {
           (item) => item.status === "queued" || item.status === "uploading"
         );
         if (!next) break;
-        const healthy = online && !demo.forceOffline && (await pingServer(apiUrl));
+        const healthy = online && (await pingServer(apiUrl));
         if (!healthy) break;
         try {
           await uploadWithRetry(
@@ -193,10 +190,9 @@ export default function App() {
   };
 
   const connectionLabel = useMemo(() => {
-    if (!online || forceOffline) return "Offline";
-    if (lowBandwidth) return serverOk ? "Online, low bandwidth" : "Server unreachable";
+    if (!online) return "Offline";
     return serverOk ? "Online" : "Server unreachable";
-  }, [forceOffline, lowBandwidth, online, serverOk]);
+  }, [online, serverOk]);
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -217,44 +213,6 @@ export default function App() {
               </Text>
               <Text style={styles.panelLine}>Bytes sent: {formatBytes(sessionBytes)}</Text>
               <Text style={styles.panelLine}>Retries: {retryCount}</Text>
-              <View style={styles.row}>
-                <Pressable
-                  style={forceOffline ? styles.activeButton : styles.secondaryButton}
-                  onPress={() => {
-                    const next = !forceOffline;
-                    demo.forceOffline = next;
-                    setForceOffline(next);
-                    if (next) {
-                      stopRef.current = true;
-                      requestCut();
-                    }
-                  }}
-                >
-                  <Text style={forceOffline ? styles.primaryButtonText : styles.secondaryButtonText}>
-                    {forceOffline ? "Forced offline" : "Force offline"}
-                  </Text>
-                </Pressable>
-                <Pressable
-                  style={lowBandwidth ? styles.activeButton : styles.secondaryButton}
-                  onPress={() => {
-                    const next = !lowBandwidth;
-                    demo.lowBandwidth = next;
-                    setLowBandwidth(next);
-                  }}
-                >
-                  <Text style={lowBandwidth ? styles.primaryButtonText : styles.secondaryButtonText}>
-                    {lowBandwidth ? "Low bandwidth on" : "Low bandwidth"}
-                  </Text>
-                </Pressable>
-              </View>
-              <Pressable
-                style={styles.cutButton}
-                onPress={() => {
-                  requestCut();
-                }}
-              >
-                <Text style={styles.primaryButtonText}>Cut upload</Text>
-              </Pressable>
             </View>
 
             <View style={styles.panel}>
@@ -352,31 +310,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   primaryButtonText: { color: "white", fontWeight: "700" },
-  secondaryButton: {
-    flex: 1,
-    borderWidth: 1,
-    borderColor: "#1F4D3A",
-    paddingVertical: 10,
-    borderRadius: 10,
-    alignItems: "center",
-    marginTop: 10,
-  },
-  secondaryButtonText: { color: "#1F4D3A", fontWeight: "700" },
-  activeButton: {
-    flex: 1,
-    backgroundColor: "#9b2c2c",
-    paddingVertical: 10,
-    borderRadius: 10,
-    alignItems: "center",
-    marginTop: 10,
-  },
-  cutButton: {
-    backgroundColor: "#9b2c2c",
-    paddingVertical: 12,
-    borderRadius: 10,
-    alignItems: "center",
-    marginTop: 10,
-  },
   preview: { width: "100%", height: 180, borderRadius: 10, marginTop: 12 },
   sizes: { marginTop: 8, color: "#3d3832" },
   queueTitle: { fontSize: 20, fontWeight: "700", marginBottom: 8, color: "#16382b" },
