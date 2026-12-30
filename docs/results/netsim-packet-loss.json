@@ -1,0 +1,13 @@
+{
+  "profile": "packet-loss",
+  "photoId": "88ef0e4a-c426-471a-9746-9208fb39caa8",
+  "sha256": "7f87062e5a9694166b46123ebaaa259bb5a4b617ea02a8e9fee9cb1ce29ca30f",
+  "originalBytes": 166113,
+  "uploadedBytes": 166113,
+  "uploadMs": 27847,
+  "retries": 1,
+  "arrivedOnce": true,
+  "duplicateCreateStatus": 409,
+  "cut": false,
+  "measuredAt": "2026-12-30T11:09:33.430Z"
+}

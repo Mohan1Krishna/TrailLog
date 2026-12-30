@@ -1,8 +1,10 @@
 import * as tus from "tus-js-client";
+import { demo } from "./demo";
 import { updateQueueItem } from "./db";
 import type { QueueItem } from "./types";
 
 const CHUNK_SIZE = 64 * 1024;
+const LOW_BANDWIDTH_DELAY_MS = 700;
 
 export type UploadProgress = {
   photoId: string;
@@ -53,6 +55,16 @@ export async function uploadItem(
         headers: {
           "X-Photo-Id": item.photoId,
         },
+        onBeforeRequest: async () => {
+          if (demo.cutRequested) {
+            demo.cutRequested = false;
+            upload.abort();
+            throw new Error("Demo cut mid-upload");
+          }
+          if (demo.lowBandwidth) {
+            await sleep(LOW_BANDWIDTH_DELAY_MS);
+          }
+        },
         onAfterResponse(_req, res) {
           const url = upload.url;
           if (url) {
@@ -80,8 +92,14 @@ export async function uploadItem(
       }
     );
 
+    demo.abortCurrent = () => {
+      upload.abort();
+    };
+
     upload.start();
   });
+
+  demo.abortCurrent = null;
 
   await updateQueueItem(item.photoId, {
     status: "done",
@@ -102,6 +120,7 @@ export async function uploadWithRetry(
       await uploadItem({ ...item, retryCount: attempt }, apiUrl, onProgress);
       return;
     } catch (error) {
+      demo.abortCurrent = null;
       attempt += 1;
       const message = error instanceof Error ? error.message : String(error);
       const retryAfter =

@@ -72,3 +72,24 @@ The APK is `apps/mobile/android/app/build/outputs/apk/release/app-release.apk`.
 2. Take or pick a photo and add a caption.
 3. Watch original vs compressed size, then queue status go queued → uploading → done.
 4. Open `https://traillog-server-production.up.railway.app` and confirm the photo is in the gallery.
+5. Use Force offline, then turn it off. Use Low bandwidth during an upload. Tap Cut upload while a photo is uploading and confirm it resumes without a second gallery tile.
+
+## Network simulation
+
+Toxiproxy sits in front of the Railway server and applies low bandwidth, high latency, packet loss, and a mid-upload cut:
+
+```bash
+bash tools/netsim/run.sh
+```
+
+Results are written to `docs/results/netsim.json`.
+
+## Fake traffic
+
+k6 floods the Railway server with health checks, gallery reads, and small tus uploads:
+
+```bash
+k6 run load/k6/flood.js
+```
+
+The summary is written to `docs/results/k6-summary.json`.

@@ -1,0 +1,13 @@
+{
+  "profile": "mid-upload-cut",
+  "photoId": "ad3c7f9f-6650-4f58-9722-a4f7567914ff",
+  "sha256": "7f87062e5a9694166b46123ebaaa259bb5a4b617ea02a8e9fee9cb1ce29ca30f",
+  "originalBytes": 166113,
+  "uploadedBytes": 166113,
+  "uploadMs": 4216,
+  "retries": 1,
+  "arrivedOnce": true,
+  "duplicateCreateStatus": 409,
+  "cut": true,
+  "measuredAt": "2026-12-30T11:07:26.811Z"
+}

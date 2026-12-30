@@ -1,0 +1,13 @@
+{
+  "profile": "high-latency",
+  "photoId": "e5e2cee6-44cf-48b9-9e57-2176c494d585",
+  "sha256": "7f87062e5a9694166b46123ebaaa259bb5a4b617ea02a8e9fee9cb1ce29ca30f",
+  "originalBytes": 166113,
+  "uploadedBytes": 166113,
+  "uploadMs": 13581,
+  "retries": 0,
+  "arrivedOnce": true,
+  "duplicateCreateStatus": 409,
+  "cut": false,
+  "measuredAt": "2026-12-30T11:03:13.483Z"
+}

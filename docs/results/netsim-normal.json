@@ -1,0 +1,13 @@
+{
+  "profile": "normal",
+  "photoId": "1637cf3e-77b3-491c-8304-0453b444fa50",
+  "sha256": "7f87062e5a9694166b46123ebaaa259bb5a4b617ea02a8e9fee9cb1ce29ca30f",
+  "originalBytes": 166113,
+  "uploadedBytes": 166113,
+  "uploadMs": 3299,
+  "retries": 0,
+  "arrivedOnce": true,
+  "duplicateCreateStatus": 409,
+  "cut": false,
+  "measuredAt": "2026-12-30T11:02:38.322Z"
+}
