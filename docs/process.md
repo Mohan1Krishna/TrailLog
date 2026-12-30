@@ -5,7 +5,7 @@ TrailLog lets a traveler photograph with no coverage, compress the photo on the 
 Live gallery: https://traillog-server-production.up.railway.app  
 Health: https://traillog-server-production.up.railway.app/health  
 Config: https://traillog-server-production.up.railway.app/config  
-APK: https://github.com/Mohan1Krishna/TrailLog/releases/download/phone-checkpoint-config/traillog.apk
+APK: https://github.com/Mohan1Krishna/TrailLog/releases/download/phone-checkpoint-resume/traillog.apk
 
 ## Architecture
 
@@ -92,7 +92,9 @@ The app copies the picked photo, then writes a JPEG whose longest edge is at mos
 
 While the queue has work, the app checks NetInfo and `GET /health` every 5 seconds. The same interval refreshes `GET /config`. If the phone is offline or health fails, the worker stops and the items stay queued.
 
-Each upload is one tus session. The upload URL is stored in SQLite. After a cut or restart, the client resumes from the server offset. Chunks are 64 KiB.
+Each upload is one tus session. The upload URL is stored in SQLite. Chunks are 64 KiB.
+
+If a PATCH is closed mid-chunk, the queue item is not left at the last client percent. The app HEADs the stored upload URL, reads the server `Upload-Offset`, sets progress from that offset, and continues the same upload from there. The same HEAD-and-resume path runs after a cut, a restart, or a 60 second stall with no progress. The stall abort does not delete the server upload.
 
 Retries use exponential backoff with jitter, capped at 30 seconds. If the server sends `Retry-After`, the app waits that long, up to 30 seconds. After 12 failed attempts the item is marked failed and can be tapped to retry. A 409 for an existing `photoId` is treated as success, so a replay does not create a second gallery file.
 
