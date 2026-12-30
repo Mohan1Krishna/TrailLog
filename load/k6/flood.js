@@ -3,6 +3,8 @@ import { check, sleep } from "k6";
 import { Counter } from "k6/metrics";
 import encoding from "k6/encoding";
 
+http.setResponseCallback(http.expectedStatuses(200, 201, 204, 409, 429));
+
 const BASE = __ENV.BASE_URL || "https://traillog-server-production.up.railway.app";
 const uploadsOk = new Counter("traillog_uploads_ok");
 const uploadsFail = new Counter("traillog_uploads_fail");
@@ -69,7 +71,9 @@ export default function () {
         "X-Photo-Id": photoId,
       },
     });
-    if (create.status === 429) busy429.add(1);
+    if (create.status === 429) {
+      busy429.add(1);
+    }
     const location = create.headers.Location || create.headers.location;
     if (create.status === 201 && location) {
       const uploadUrl = location.startsWith("http") ? location : `${BASE}${location}`;
@@ -85,7 +89,7 @@ export default function () {
         uploadsFail.add(1);
         if (patch.status === 429) busy429.add(1);
       }
-    } else if (create.status !== 409) {
+    } else if (create.status !== 409 && create.status !== 429) {
       uploadsFail.add(1);
     }
   }

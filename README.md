@@ -29,8 +29,11 @@ Optional: `GOOGLE_DRIVE_FOLDER_ID`. If it is unset, the server creates or reuses
 
 - Gallery: `GET /`
 - Health: `GET /health`
+- Metrics: `GET /metrics`
 - tus uploads: `POST/HEAD/PATCH /files`
 - Photo bytes: `GET /photos/:photoId`
+
+When more than 16 tus uploads are already in flight, the server returns HTTP 429 with `Retry-After: 2` and `{"error":"busy","message":"Server is busy. Try again later."}`. The app waits and retries. `/health` and the gallery stay up so the load test can still show that the process is alive. Photos whose caption is `k6` are removed from the gallery on startup and once a minute.
 
 Expose it to a phone with a public tunnel. Cloudflare quick tunnels are preferred when they work:
 
@@ -101,4 +104,4 @@ k6 floods the Railway server with health checks, gallery reads, and small tus up
 k6 run load/k6/flood.js
 ```
 
-The summary is written to `docs/results/k6-summary.json`.
+The summary is written to `docs/results/k6-summary.json`. A 429 from the busy server is counted in `429 busy count` and is treated as an expected response.

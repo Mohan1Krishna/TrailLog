@@ -1,4 +1,11 @@
-import { createReadStream, existsSync, mkdirSync, renameSync, statSync } from "node:fs";
+import {
+  createReadStream,
+  existsSync,
+  mkdirSync,
+  renameSync,
+  statSync,
+  unlinkSync,
+} from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DatabaseSync } from "node:sqlite";
@@ -19,6 +26,8 @@ const PHOTO_DIR = join(DATA_DIR, "photos");
 const PUBLIC_DIR = join(ROOT, "public");
 const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || "0.0.0.0";
+const MAX_INFLIGHT_UPLOADS = Number(process.env.TRAILLOG_MAX_INFLIGHT_UPLOADS || 16);
+const BUSY_RETRY_AFTER_SECONDS = 2;
 
 mkdirSync(TUS_DIR, { recursive: true });
 mkdirSync(PHOTO_DIR, { recursive: true });
@@ -74,6 +83,29 @@ const setDriveResult = db.prepare(
 const pendingDrive = db.prepare(
   "SELECT photo_id, caption, path FROM photos WHERE drive_file_id IS NULL"
 );
+const listK6Photos = db.prepare(
+  "SELECT photo_id, path FROM photos WHERE caption = 'k6'"
+);
+const deletePhoto = db.prepare("DELETE FROM photos WHERE photo_id = ?");
+
+let inflightUploads = 0;
+let busy429Count = 0;
+let requestCount = 0;
+
+function purgeK6Photos() {
+  const rows = listK6Photos.all();
+  for (const row of rows) {
+    if (row.path && existsSync(row.path)) {
+      try {
+        unlinkSync(row.path);
+      } catch {
+        // Keep going so one missing file does not stop the gallery cleanup.
+      }
+    }
+    deletePhoto.run(row.photo_id);
+  }
+  return rows.length;
+}
 
 async function copyFinishedPhoto(photoId, caption, filePath) {
   if (!driveConfigured()) {
@@ -260,6 +292,7 @@ await app.register(cors, {
   ],
   exposedHeaders: [
     "Location",
+    "Retry-After",
     "Tus-Resumable",
     "Tus-Version",
     "Tus-Extension",
@@ -267,6 +300,10 @@ await app.register(cors, {
     "Upload-Offset",
     "Upload-Length",
   ],
+});
+
+app.addHook("onRequest", async () => {
+  requestCount += 1;
 });
 
 app.addContentTypeParser(
@@ -279,6 +316,18 @@ app.get("/health", async () => ({
   service: "traillog",
   photos: listPhotos.all().length,
   driveConfigured: driveConfigured(),
+  inflightUploads,
+  maxInflightUploads: MAX_INFLIGHT_UPLOADS,
+  busy429Count,
+  requests: requestCount,
+}));
+
+app.get("/metrics", async () => ({
+  requests: requestCount,
+  inflightUploads,
+  maxInflightUploads: MAX_INFLIGHT_UPLOADS,
+  busy429Count,
+  photos: listPhotos.all().length,
 }));
 
 app.get("/api/photos", async () => ({ photos: listPhotos.all() }));
@@ -308,17 +357,42 @@ app.get("/download/traillog.apk", async (_req, reply) => {
 });
 
 async function tusHandler(req, reply) {
+  if (inflightUploads >= MAX_INFLIGHT_UPLOADS) {
+    busy429Count += 1;
+    return reply
+      .code(429)
+      .header("Retry-After", String(BUSY_RETRY_AFTER_SECONDS))
+      .send({
+        error: "busy",
+        message: "Server is busy. Try again later.",
+      });
+  }
+
+  inflightUploads += 1;
+  let released = false;
+  const release = () => {
+    if (released) return;
+    released = true;
+    inflightUploads = Math.max(0, inflightUploads - 1);
+  };
+  reply.raw.on("close", release);
+  reply.raw.on("finish", release);
+
   const photoHeader = req.headers["x-photo-id"];
   reply.hijack();
-  await tusServer.handle(req.raw, reply.raw);
-  if (typeof photoHeader === "string" && photoHeader) {
-    const location = reply.raw.getHeader("location");
-    if (typeof location === "string") {
-      const uploadId = location.split("/").pop();
-      if (uploadId) {
-        upsertInflight.run(photoHeader, uploadId, new Date().toISOString());
+  try {
+    await tusServer.handle(req.raw, reply.raw);
+    if (typeof photoHeader === "string" && photoHeader) {
+      const location = reply.raw.getHeader("location");
+      if (typeof location === "string") {
+        const uploadId = location.split("/").pop();
+        if (uploadId) {
+          upsertInflight.run(photoHeader, uploadId, new Date().toISOString());
+        }
       }
     }
+  } finally {
+    release();
   }
 }
 
@@ -328,6 +402,17 @@ app.all("/files/*", tusHandler);
 setInterval(() => {
   tusServer.cleanUpExpiredUploads().catch((err) => app.log.error(err));
 }, 10 * 60 * 1000).unref();
+
+const purged = purgeK6Photos();
+if (purged > 0) {
+  app.log.info(`Removed ${purged} k6 load-test photos from the gallery`);
+}
+setInterval(() => {
+  const removed = purgeK6Photos();
+  if (removed > 0) {
+    app.log.info(`Removed ${removed} k6 load-test photos from the gallery`);
+  }
+}, 60 * 1000).unref();
 
 await app.listen({ port: PORT, host: HOST });
 app.log.info(`TrailLog server listening on http://${HOST}:${PORT}`);

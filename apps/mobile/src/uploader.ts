@@ -42,7 +42,14 @@ export async function uploadItem(
         endpoint: `${apiUrl}/files`,
         uploadUrl: item.uploadUrl || undefined,
         chunkSize: CHUNK_SIZE,
-        retryDelays: [0, 1000, 3000, 5000],
+        retryDelays: [1000, 2000, 4000, 8000],
+        onShouldRetry(error) {
+          const status = error.originalResponse?.getStatus?.() ?? 0;
+          if (status === 429 || status === 503) {
+            return true;
+          }
+          return status === 0 || status === 409 || status === 423 || status >= 500;
+        },
         metadata: {
           photoId: item.photoId,
           caption: item.caption,
@@ -103,7 +110,18 @@ export async function uploadWithRetry(
       return;
     } catch (error) {
       attempt += 1;
-      const message = error instanceof Error ? error.message : String(error);
+      const status =
+        typeof error === "object" &&
+        error &&
+        "originalResponse" in error
+          ? (error as { originalResponse?: { getStatus?: () => number } }).originalResponse?.getStatus?.()
+          : undefined;
+      const message =
+        status === 429 || status === 503
+          ? "Server is busy. Try again later."
+          : error instanceof Error
+            ? error.message
+            : String(error);
       const retryAfter =
         typeof error === "object" &&
         error &&
