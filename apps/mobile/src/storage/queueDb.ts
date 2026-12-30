@@ -1,5 +1,5 @@
 import * as SQLite from "expo-sqlite";
-import type { QueueItem, QueueStatus } from "./types";
+import type { QueueItem, QueueStatus } from "../queue/types";
 
 let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
 

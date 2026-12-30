@@ -1,5 +1,5 @@
 import Constants from "expo-constants";
-import { RAILWAY_API_URL } from "./toxiproxy";
+import { RAILWAY_API_URL } from "../toxiproxy";
 
 const extra = (Constants.expoConfig?.extra ?? {}) as { apiUrl?: string };
 

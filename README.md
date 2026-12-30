@@ -6,6 +6,7 @@ This checkpoint includes:
 
 - Fastify + tus upload server with a public gallery
 - Expo React Native app: take or pick a photo, caption, on-device JPEG compression, SQLite queue, tus upload
+- Mobile modules: `src/screens`, `src/queue`, `src/upload`, `src/network`, `src/toxiproxy`, and `src/storage`
 
 ## Server
 

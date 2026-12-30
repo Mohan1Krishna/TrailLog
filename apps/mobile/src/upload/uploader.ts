@@ -1,6 +1,6 @@
 import * as tus from "tus-js-client";
-import { updateQueueItem } from "./db";
-import type { QueueItem } from "./types";
+import { updateQueueItem } from "../storage/queueDb";
+import type { QueueItem } from "../queue/types";
 
 const CHUNK_SIZE = 64 * 1024;
 
